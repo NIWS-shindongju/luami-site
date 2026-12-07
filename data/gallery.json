@@ -519,6 +519,30 @@
    "kind": "photo",
    "scene": "detail",
    "source_file": "1719109270584.jpg"
+  },
+  {
+   "src": "assets/images/products/standard-booth/20-red-factory-front.webp",
+   "thumb": "assets/images/products/standard-booth/thumb/20-red-factory-front.webp",
+   "alt": "붉은 외장으로 만든 스탠다드 부스를 공장에서 조립하는 모습 — 출입구 안쪽의 검은 촬영 키오스크와 메쉬 천장, 왼쪽 흰 출력면에 보호필름을 붙이는 작업자",
+   "caption": "붉은 외장 · 출고 전 조립(2026년 12월)",
+   "source_id": "P0645",
+   "w": 1200,
+   "h": 1600,
+   "kind": "photo",
+   "scene": "factory",
+   "source_file": "20261205_122416.jpg"
+  },
+  {
+   "src": "assets/images/products/standard-booth/21-red-booth-card.webp",
+   "thumb": "assets/images/products/standard-booth/thumb/21-red-booth-card.webp",
+   "alt": "붉은 스탠다드 부스 실물 사진 4장을 한 장에 모은 소개 이미지 — 출입구와 안쪽 촬영 키오스크, 카메라·스트로보·LED 조명 칸, 인화물 출력구와 카드 결제 단말, DNP 사진 프린터",
+   "caption": "붉은 외장 · 부스와 촬영 키오스크 구성(실물 사진 4장)",
+   "source_id": "P0645+P0651+P0653+P0652",
+   "w": 1600,
+   "h": 800,
+   "kind": "photo",
+   "scene": "factory",
+   "source_file": "20261205_122416.jpg · 20261205_144800.jpg · 20261205_144839.jpg · 20261205_144818.jpg"
   }
  ],
  "round-highangle": [
