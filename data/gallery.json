@@ -1,5 +1,67 @@
 {
- "photo-kiosk": [],
+ "photo-kiosk": [
+  {
+   "src": "assets/images/products/photo-kiosk/01-showroom-tripod-printer.webp",
+   "thumb": "assets/images/products/photo-kiosk/thumb/01-showroom-tripod-printer.webp",
+   "alt": "브랜드 쇼룸 창가에 설치한 월넛 원목 포토키오스크 — 나무 삼각대 위 본체, 아래 받침에 DNP 사진 프린터, 화면에는 매장에 맞춘 첫 화면",
+   "caption": "브랜드 쇼룸 설치 · 삼각대 + 사진 프린터(2026년 12월)",
+   "source_id": "P0670",
+   "w": 1200,
+   "h": 1600,
+   "kind": "photo",
+   "scene": "install",
+   "source_file": "46069.jpg",
+   "home_position": "50% 38%"
+  },
+  {
+   "src": "assets/images/products/photo-kiosk/02-showroom-window-side.webp",
+   "thumb": "assets/images/products/photo-kiosk/thumb/02-showroom-window-side.webp",
+   "alt": "창가에 세운 월넛 원목 포토키오스크를 옆에서 본 모습 — 둥근 모서리와 원목 결, 카메라를 감싼 LED 링 조명",
+   "caption": "브랜드 쇼룸 · 창가 설치",
+   "source_id": "P0671",
+   "w": 1200,
+   "h": 1600,
+   "kind": "photo",
+   "scene": "install",
+   "source_file": "46070.jpg"
+  },
+  {
+   "src": "assets/images/products/photo-kiosk/03-coex-kstartup-pavilion.webp",
+   "thumb": "assets/images/products/photo-kiosk/thumb/03-coex-kstartup-pavilion.webp",
+   "alt": "코엑스 K-STARTUP 글로벌 창업지원관 앞에 세운 월넛 포토키오스크 — 행사에 맞춘 첫 화면과 아래 받침의 DNP 사진 프린터",
+   "caption": "코엑스 K-STARTUP 글로벌 창업지원관(2026년 12월)",
+   "source_id": "P0662",
+   "w": 1600,
+   "h": 1200,
+   "kind": "photo",
+   "scene": "event",
+   "source_file": "45864.jpg"
+  },
+  {
+   "src": "assets/images/products/photo-kiosk/04-front-camera-ring-light.webp",
+   "thumb": "assets/images/products/photo-kiosk/thumb/04-front-camera-ring-light.webp",
+   "alt": "월넛 포토키오스크 앞면 근접 — 캐논 카메라 렌즈를 감싼 LED 링 조명과 가로형 터치 화면(행사 맞춤 첫 화면)",
+   "caption": "카메라 · LED 링 조명 · 터치 화면",
+   "source_id": "P0663",
+   "w": 1600,
+   "h": 1200,
+   "kind": "photo",
+   "scene": "detail",
+   "source_file": "45865.jpg"
+  },
+  {
+   "src": "assets/images/products/photo-kiosk/05-factory-test-two-units.webp",
+   "thumb": "assets/images/products/photo-kiosk/thumb/05-factory-test-two-units.webp",
+   "alt": "출고 전 공장 선반에서 함께 시험하는 월넛 포토키오스크 2대와 DNP 사진 프린터",
+   "caption": "출고 전 시험 · 2대 동시 점검",
+   "source_id": "P0656",
+   "w": 1600,
+   "h": 1200,
+   "kind": "photo",
+   "scene": "factory",
+   "source_file": "45828.jpg"
+  }
+ ],
  "folding-booth": [],
  "mirror-booth": [
   {
