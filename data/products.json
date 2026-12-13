@@ -13,9 +13,10 @@
       "baked_label_slugs": {"_doc": "표지 이미지 안에 'CAD 기반 3D 렌더 (실물 사진 아님)' 글자를 박아 내보낸 레인(L60a)의 slug. --covers-from 이 복사한 뒤 tools/strip_baked_label.py text 로 지운다(페이지의 HTML 칩 하나로만 표기, BRIEF 1-5 #4). thumb 는 축소본이라 글자 없음.", "slugs": ["mirror-booth", "steel-elevator", "vintage-elevator"], "variants": ["4x5", "1x1", "angle1", "angle2", "angle3"]},
       "hide": {"_doc": "쓰지 않는 표지 각도(slug → variant 목록). cover_path 가 없는 것으로 보고 --covers-from 도 복사하지 않는다. 2026-10-04 r4 V1: 엘리베이터 2종 angle2 = 크롬 벽에 흑백 줄무늬가 비쳐 깨진 그림처럼 보임, 미러 angle2 = 아무것도 없는 회색 뒷벽.", "vintage-elevator": ["angle2"], "steel-elevator": ["angle2"], "mirror-booth": ["angle2"]},
       "angle_labels": {"_doc": "갤러리 보조 각도 이름 바꾸기(slug → {variant: 이름}). 기본은 angle1 = 정면 · angle2 = 다른 방향 · angle3 = 높은 시점. 접이식 포토부스는 앞쪽에 키오스크가 서 있어 정면 컷이 없고 angle1 이 옆면 컷이다.", "folding-booth": {"angle1": "옆에서 본 모습"}},
-      "extra": {"_doc": "제품 갤러리에 더하는 보조 렌더(covers.json 의 set_* 등). 파일이 covers 폴더에 있을 때만 쓴다. covers.json 의 set_status 가 superseded 면 --covers-from 이 복사하지 않는다.", "standard-booth": [{"variant": "fold_separate", "caption": "CAD 3D 렌더 · 네 면 분리", "alt": "스탠다드 부스 CAD 3D 렌더 — 흰색 네 면을 바깥쪽으로 떼어 낸 모습, 문을 보고 오른쪽 안쪽 벽만 무광 초록"}, {"variant": "fold_half", "caption": "CAD 3D 렌더 · 반 접기(숨은 경첩)", "alt": "스탠다드 부스 CAD 3D 렌더 — 옆·뒷면 세 장을 가운데 숨은 경첩으로 반쯤 접고, 입구 면은 두 조각으로 나눈 모습"}, {"variant": "fold_pieces", "caption": "CAD 3D 렌더 · 접은 5조각", "alt": "스탠다드 부스 CAD 3D 렌더 — 다 접은 흰색 판 5조각을 나란히 세운 모습(바퀴 달림)"}], "folding-booth": [{"variant": "booth_only", "caption": "CAD 3D 렌더 · 부스만(촬영 키오스크 제외)", "alt": "접이식 포토부스 CAD 3D 렌더 — 촬영 키오스크를 뺀 부스, 흰 배경판·스테인리스 의자·검정·흰색 체크무늬 바닥"}, {"variant": "compare", "caption": "CAD 3D 렌더 · 옆에서 본 펼침·접힘(키오스크 제외)", "alt": "접이식 포토부스 CAD 3D 렌더 — 옆에서 본 펼친 부스(깊이 1,375mm)와 접은 부스(깊이 542mm)를 같은 축척으로 나란히 놓은 모습, 촬영 키오스크 제외"}], "photo-kiosk": [{"variant": "shelf_close", "caption": "CAD 3D 렌더 · 선반형 — 카운터 위 헤드·프린터·카드 결제기", "alt": "포토키오스크 선반형 CAD 3D 렌더 — 카운터 위 월넛 헤드와 프린터, 헤드 오른쪽 옆면 카드 결제기"}, {"variant": "shelf_wide", "caption": "CAD 3D 렌더 · 선반형 — 카운터 전체", "alt": "포토키오스크 선반형 CAD 3D 렌더 — 오크 상판 카운터 위에 놓인 월넛 헤드와 프린터"}]}
+      "extra": {"_doc": "제품 갤러리에 더하는 보조 렌더(covers.json 의 set_* 등). 파일이 covers 폴더에 있을 때만 쓴다. covers.json 의 set_status 가 superseded 면 --covers-from 이 복사하지 않는다.", "standard-booth": [{"variant": "fold_separate", "role": "structure", "caption": "CAD 3D 렌더 · 네 면 분리", "alt": "스탠다드 부스 CAD 3D 렌더 — 흰색 네 면을 바깥쪽으로 떼어 낸 모습, 문을 보고 오른쪽 안쪽 벽만 무광 초록"}, {"variant": "fold_half", "role": "structure", "caption": "CAD 3D 렌더 · 반 접기(숨은 경첩)", "alt": "스탠다드 부스 CAD 3D 렌더 — 옆·뒷면 세 장을 가운데 숨은 경첩으로 반쯤 접고, 입구 면은 두 조각으로 나눈 모습"}, {"variant": "fold_pieces", "role": "structure", "caption": "CAD 3D 렌더 · 접은 5조각", "alt": "스탠다드 부스 CAD 3D 렌더 — 다 접은 흰색 판 5조각을 나란히 세운 모습(바퀴 달림)"}], "folding-booth": [{"variant": "booth_only", "caption": "CAD 3D 렌더 · 부스만(촬영 키오스크 제외)", "alt": "접이식 포토부스 CAD 3D 렌더 — 촬영 키오스크를 뺀 부스, 흰 배경판·스테인리스 의자·검정·흰색 체크무늬 바닥"}, {"variant": "compare", "role": "structure", "caption": "CAD 3D 렌더 · 옆에서 본 펼침·접힘(키오스크 제외)", "alt": "접이식 포토부스 CAD 3D 렌더 — 옆에서 본 펼친 부스(깊이 1,375mm)와 접은 부스(깊이 542mm)를 같은 축척으로 나란히 놓은 모습, 촬영 키오스크 제외"}], "photo-kiosk": [{"variant": "shelf_close", "caption": "CAD 3D 렌더 · 선반형 — 카운터 위 헤드·프린터·카드 결제기", "alt": "포토키오스크 선반형 CAD 3D 렌더 — 카운터 위 월넛 헤드와 프린터, 헤드 오른쪽 옆면 카드 결제기"}, {"variant": "shelf_wide", "caption": "CAD 3D 렌더 · 선반형 — 카운터 전체", "alt": "포토키오스크 선반형 CAD 3D 렌더 — 오크 상판 카운터 위에 놓인 월넛 헤드와 프린터"}]}
     },
     "gallery_hide_scenes": [],
+    "imagery": {"_doc": "실사·렌더 사용 원칙(2026-12-13 동주님 '도면 렌더링과 실물간의 격차가 너무 크다'). 이미지 역할로 나눈다 — 겉모습=실사, 구조(접는 방식 등)=설계 3D, 아직 없는 것(신규 컨셉·실사 없는 제품)=렌더. 제품별 lineup[].imagery: cover='photo' 면 covers/<slug>_photo_<변형>.jpg 를 표지·카드·공유 이미지로 쓴다. render_match: differs(렌더가 실물과 다름 — 색·마감·부품 중 하나라도) → 겉모습 렌더(보조 각도·구성 그림·연출 합성)를 사이트 어디에도 쓰지 않고 role=structure 렌더만 '설계 3D 이미지' 칸에 따로. close(거의 같음) → 렌더 표지를 둘 수 있으나 갤러리는 실사만, 렌더는 아래 따로. 실사와 렌더를 한 격자에 섞지 않는다. 실제 설치·행사 사진이 한 장이라도 있으면 연출 합성(staged)은 내린다. 구조화 데이터·공유 이미지는 실사 먼저. render_diffs 는 판정 근거(대조한 차이)다. tools/site-gate.js 가 render-* 규칙으로 잰다."},
     "install_fields": {"_doc": "제품 상세 '설치 조건' 표의 행 순서·이름. 제품 install 에 값이 있는 행만 그린다(빈 값·없는 키는 행을 만들지 않음). 전원·설치/철수 시간·1회 촬영~인화 시간은 현장 실측 전이라 비워 둔다.", "footprint": "차지 면적", "height": "높이", "head": "촬영 헤드 크기", "weight": "무게", "entrance": "출입구", "structure": "구조", "power": "전원", "setup_time": "설치·철수 시간", "print_time": "1회 촬영~인화 시간", "carry_in": "반입·이동"},
     "kakao": "https://pf.kakao.com/_YRxoPX/chat",
     "contact": "index.html#contact"
@@ -30,8 +31,9 @@
       "badge": "추천",
       "badge_kind": "recommend",
       "highangle": null,
-      "install": {"height": "전체 1,700mm", "head": "410 × 348 × 513mm (진한 월넛 원목)", "weight": "약 44.5kg", "structure": "삼각대형: 접이식 원목 삼각대 위에 촬영 헤드, 삼각대 선반 위에 사진 프린터 · 선반형: 매장 카운터·선반 위에 헤드와 프린터", "power": "", "setup_time": "", "print_time": "", "note": "설계값입니다. 제품 이미지는 설계 3D 이미지(CAD 3D 렌더)라 세부 모양은 바뀔 수 있습니다."},
+      "install": {"height": "전체 1,700mm", "head": "410 × 348 × 513mm (진한 월넛 원목)", "weight": "약 44.5kg", "structure": "삼각대형: 접이식 원목 삼각대 위에 촬영 헤드, 삼각대 선반 위에 사진 프린터 · 선반형: 매장 카운터·선반 위에 헤드와 프린터", "power": "", "setup_time": "", "print_time": "", "note": "크기·무게는 설계값입니다."},
       "fallback": {"4x5": "assets/images/products/photo-kiosk/l53-cad-3q.jpg", "thumb": "assets/images/products/photo-kiosk/l53-cad-3q-thumb.jpg", "kind": "render", "baked_label": false, "position": "50% 50%"},
+      "imagery": {"cover": "photo", "cover_source": "P0659", "cover_caption": "실제 사진 · 코엑스 K-STARTUP · 2026년 12월", "cover_alt": "포토키오스크 실물 — 코엑스 K-STARTUP 글로벌 창업지원관에 세운 월넛 원목 헤드와 원목 삼각대, 아래 받침의 DNP 사진 프린터", "render_match": "differs", "render_diffs": ["색: 실물 월넛은 붉은 기가 돌고 채도가 렌더의 약 2배(흰색이 중립으로 찍힌 코엑스 사진 C* 28 · 렌더 12~16, 2026-12-13 측정)", "모서리: 실물 헤드 앞면은 네 모서리가 크게 둥글다(렌더는 거의 각짐)", "프린터: 실물은 DNP 사진 프린터, 렌더는 작은 흰 상자", "삼각대: 실물은 헤드와 같은 붉은 원목 톤, 렌더는 짙은 갈색", "카드 결제기: 렌더는 헤드 옆면에 단 모습, 사진 속 설치본은 결제기 없이 설치"], "checked": "2026-12-13"},
       "legacy_anchors": ["p-a02"],
       "seo": {
         "title": "포토키오스크 렌탈·구매 | 월넛 원목 삼각대형·선반형 — 루아미",
@@ -66,6 +68,7 @@
       "badge": null,
       "highangle": "corner",
       "fallback": {"4x5": "assets/images/products/mirror-booth/01-hotel-front.webp", "thumb": "assets/images/products/mirror-booth/thumb/01-hotel-front.webp", "kind": "photo", "position": "45% 40%", "position_thumb": "45% 45%"},
+      "imagery": {"cover": "photo", "cover_source": "P0320", "cover_caption": "실제 사진 · 호텔 로비 설치", "cover_alt": "미러포토부스 실물 — 호텔 로비에 설치한 블랙 글라스 전면과 스테인리스 측판", "render_match": "differs", "render_diffs": ["외장: 실물은 블랙 글라스 전면·스테인리스 측판(호텔) 또는 거울 마감, 렌더는 흰 도장 판", "간판: 렌더 위쪽 글자판은 실물 사진에서 보이지 않음"], "checked": "2026-12-13"},
       "legacy_anchors": ["p-a17"],
       "seo": {
         "title": "미러포토부스 렌탈 | 거울 내벽 하이앵글 포토부스 — 루아미",
@@ -82,6 +85,7 @@
       "badge": null,
       "highangle": "corner",
       "fallback": {"4x5": "assets/images/products/vintage-elevator/01-front-curtain.webp", "thumb": "assets/images/products/vintage-elevator/thumb/01-front-curtain.webp", "kind": "photo", "position": "35% 50%", "position_thumb": "22% 45%"},
+      "imagery": {"render_match": "close", "render_diffs": ["입구: 실물은 검은 커튼을 단다(렌더에는 없음)"], "render_note": "실제 부스와 거의 같은 설계 3D 이미지입니다. 실물은 입구에 검은 커튼을 답니다.", "checked": "2026-12-13"},
       "legacy_anchors": ["p-a04"],
       "seo": {
         "title": "빈티지 엘리베이터 포토부스 렌탈 | 하이앵글 테마 부스 — 루아미",
@@ -98,6 +102,7 @@
       "badge": null,
       "highangle": "corner",
       "fallback": {"4x5": "assets/images/products/steel-elevator/01-front.webp", "thumb": "assets/images/products/steel-elevator/thumb/01-front.webp", "kind": "photo", "position": "12% 50%", "position_thumb": "18% 55%"},
+      "imagery": {"render_match": "close", "render_diffs": ["실사 3장이 가림 처리가 많아 세부 대조는 일부만 함 — 외벽 스테인리스·검은 문은 같음, 옆 키오스크 기둥은 확인 못 함", "실사 중 표지 기준(제품 전체·가림 없음)을 넘는 사진이 없어 렌더 표지 유지"], "render_note": "설계 3D 이미지(CAD 3D 렌더)입니다. 실제 설치 모습은 위 사진을 봐 주세요.", "checked": "2026-12-13"},
       "legacy_anchors": [],
       "seo": {
         "title": "스텐 엘리베이터 포토부스 렌탈 | 하이앵글 테마 부스 — 루아미",
@@ -114,6 +119,7 @@
       "badge": null,
       "highangle": "corner",
       "fallback": {"4x5": "assets/images/products/subway-booth/01-front-sign.webp", "thumb": "assets/images/products/subway-booth/thumb/01-front-sign.webp", "kind": "photo", "position": "60% 45%", "position_thumb": "62% 50%"},
+      "imagery": {"cover": "photo", "cover_source": "P0370", "cover_caption": "실제 사진 · 매장 설치", "cover_alt": "지하철부스 실물 — 'Subway Train' 간판과 스테인리스 객차 문, 매장 설치 정면", "render_match": "differs", "render_diffs": ["외장: 실물은 전체 스테인리스, 렌더는 밝은 회색·흰 판", "간판 글자: 실물 'Subway Train', 렌더 'SUBWAY'"], "checked": "2026-12-13"},
       "legacy_anchors": ["p-a03"],
       "seo": {
         "title": "지하철 포토부스 렌탈 | 하이앵글 테마 부스 — 루아미",
@@ -132,6 +138,7 @@
       "highangle": null,
       "install": {"footprint": "1,860 × 1,860mm (가로·세로 1.86m)", "height": "2,100mm (2.1m) · 바퀴 포함 약 2,190mm · 천장이 이보다 높아야 합니다", "entrance": "800 × 1,900mm · 문짝 없이 열린 앞면", "structure": "흰색 벽판(뼈대는 벽 속에 들어가 겉은 매끈) · 안쪽은 문을 보고 오른쪽 벽만 무광 초록, 나머지 흰색 · 천장판 있음, 바닥판 없음", "power": "", "setup_time": "", "print_time": "", "carry_in": "네 면을 떼어 옆·뒷면은 가운데 숨은 경첩으로 반 접고, 입구 면은 두 조각으로 나눠 5조각으로 옮깁니다 · 바퀴 달림", "note": ""},
       "fallback": {"4x5": "assets/images/products/standard-booth/05-winter-front.webp", "thumb": "assets/images/products/standard-booth/thumb/05-winter-front.webp", "kind": "photo", "position": "50% 50%"},
+      "imagery": {"cover": "photo", "cover_source": "P0236", "cover_caption": "실제 사진 · 기본 화이트(랩핑 전)", "cover_alt": "스탠다드 부스 실물 — 흰색 알루미늄 패널, 흰 커튼을 단 출입구, 하단 캐스터(랩핑 전 기본 모습)", "render_match": "differs", "render_diffs": ["출입구: 실물은 흰 커튼, 렌더는 커튼 없음", "안쪽 벽: 렌더는 한 면이 무광 초록(실물 기본형 사진으로는 확인 못 함)"], "render_title": "접는 구조", "render_note": "네 면을 떼고 접어 옮기는 구조를 설계 3D 이미지로 보여 드립니다. 색·마감은 위 실제 사진을 봐 주세요.", "checked": "2026-12-13"},
       "legacy_anchors": ["p-a01", "p-a11", "p-a12"],
       "seo": {
         "title": "스탠다드 포토부스 렌탈·구매 | 3면 랩핑 포함 — 루아미",
@@ -148,6 +155,7 @@
       "badge": null,
       "highangle": "ceiling",
       "fallback": {"4x5": "assets/images/products/round-highangle/01-open-front.webp", "thumb": "assets/images/products/round-highangle/thumb/01-open-front.webp", "kind": "photo", "position": "50% 50%"},
+      "imagery": {"render_match": "close", "render_diffs": ["실사는 야외 천막 안 설치라 조명·바닥만 다르고 원통 모양·도시 실루엣 랩핑은 같음"], "render_note": "실제 부스와 거의 같은 설계 3D 이미지입니다. 도시 실루엣 랩핑도 실물과 같습니다.", "checked": "2026-12-13"},
       "legacy_anchors": ["p-a06", "p-b04"],
       "seo": {
         "title": "원형 하이앵글 포토부스 렌탈 | 천장에서 내려다보는 부스 — 루아미",

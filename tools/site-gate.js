@@ -826,6 +826,66 @@ if (process.argv.includes('--stale-lastmod-json')) {
   process.exit(0);
 }
 
+// 10) 실사·렌더(2026-12-13 동주님 '도면 렌더링과 실물간의 격차가 너무 크다') — data/products.json lineup[].imagery
+//  a. render-differs   렌더가 실물과 다르다고 판정(render_match='differs')한 제품의 겉모습 렌더(3D 표지·보조 각도·구성 그림·
+//                      연출 합성·렌더 fallback·gallery.json 렌더)가 어느 HTML 에든(본문·og:image·JSON-LD 까지) 나가면 FAIL.
+//                      구조 설명 렌더(covers.extra 의 role='structure')만 예외.
+//  b. render-mixed     한 섹션(격자)에 실사(data-kind="photo")와 렌더(data-kind="render")가 섞이면 FAIL — 나란히 놓이면 차이가 비교된다.
+//  c. staged-with-real 실제 설치·행사 사진이 있는 제품(data-real-scene>0)에 연출 합성 섹션(pd-staged)이 남으면 FAIL.
+//  d. render-claim     표지가 실사(data-cover="photo")인데 '제품 이미지는 설계 3D 이미지' 문구 / '모두 실제 제품을 찍은 사진'이라 쓴 묶음에 렌더.
+//  e. render-label     렌더 파일(covers/ 의 _photo_ 아닌 그림, 이름에 render·-cad- 가 든 그림)을 쓰는 <img> 대체글에 '렌더'가 없으면 FAIL.
+const IMG_RULES = new Set(['render-differs', 'render-mixed', 'staged-with-real', 'render-claim', 'render-label']);
+let imgCfg = null;
+function imageryConfig() {
+  if (imgCfg) return imgCfg;
+  const P = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'products.json'), 'utf8'));
+  const G = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'gallery.json'), 'utf8'));
+  const extra = (P.site && P.site.covers && P.site.covers.extra) || {};
+  const differs = [];
+  for (const p of P.lineup || []) {
+    if (!p.imagery || p.imagery.render_match !== 'differs') continue;
+    const structure = new Set((extra[p.slug] || []).filter((e) => e.role === 'structure').map((e) => e.variant));
+    const files = [];
+    const fb = p.fallback || {};
+    if (fb.kind === 'render') for (const k of ['4x5', '1x1', 'thumb']) if (fb[k]) files.push(fb[k]);
+    for (const x of G[p.slug] || []) if (x.kind === 'render' && x.role !== 'structure') files.push(...[x.src, x.thumb].filter(Boolean));
+    differs.push({ slug: p.slug, structure, files });
+  }
+  imgCfg = { differs };
+  return imgCfg;
+}
+const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const RENDER_SRC = /assets\/images\/covers\/(?:w800\/)?[a-z0-9-]+_(?!photo_)[a-z0-9_]+[-.]/;
+function checkImagery(file, html) {
+  for (const d of imageryConfig().differs) {
+    const re = new RegExp('covers/(?:w800/)?' + reEsc(d.slug) + '_(?!photo_)([a-z0-9_]+)', 'g');
+    const seen = new Set();
+    let m;
+    while ((m = re.exec(html))) {
+      if (d.structure.has(m[1]) || seen.has(m[1])) continue;
+      seen.add(m[1]);
+      add(file, 'render-differs', d.slug + ' 은 렌더가 실물과 다르다고 판정됨(data/products.json imagery) — 겉모습 렌더 ' + m[0] + ' 가 나감');
+    }
+    for (const f of d.files) if (html.includes(f)) add(file, 'render-differs', d.slug + ' 실물과 다른 렌더 ' + f + ' 가 나감');
+  }
+  for (const sec of html.split(/<section\b/).slice(1).map((s) => s.split('</section>')[0])) {
+    const kinds = new Set((sec.match(/data-kind="(?:photo|render)"/g) || []).map((s) => s.slice(11, -1)));
+    const head = sec.slice(0, 70).replace(/\s+/g, ' ');
+    if (kinds.has('photo') && kinds.has('render')) add(file, 'render-mixed', '한 묶음에 실사와 렌더가 섞임: <section' + head);
+    if (/모두 실제 제품을 찍은 사진/.test(sec) && (kinds.has('render') || /class="render-tag/.test(sec))) add(file, 'render-claim', "'모두 실제 제품을 찍은 사진'이라 쓴 묶음에 렌더가 있음: <section" + head);
+  }
+  const rs = html.match(/data-real-scene="(\d+)"/);
+  if (rs && +rs[1] > 0 && /class="pd-staged"/.test(html)) add(file, 'staged-with-real', '실제 설치·행사 사진 ' + rs[1] + '장이 있는데 연출 합성(설치 예시) 섹션이 남음');
+  if (/data-cover="photo"/.test(html) && /제품 이미지는 설계 3D 이미지/.test(html)) add(file, 'render-claim', "표지가 실사인데 '제품 이미지는 설계 3D 이미지' 문구가 남음");
+  const imgRe = /<img\b[^>]*>/g;
+  let t;
+  while ((t = imgRe.exec(html))) {
+    const src = (t[0].match(/\ssrc="([^"]+)"/) || [])[1] || '';
+    const alt = (t[0].match(/\salt="([^"]*)"/) || [])[1] || '';
+    if ((RENDER_SRC.test(src) || /render|-cad-/.test(src.split('/').pop())) && !/렌더/.test(alt)) add(file, 'render-label', "렌더 그림의 대체글에 '렌더' 표기 없음: " + src.slice(-70));
+  }
+}
+
 // 한 파일에 대한 전 규칙(sitemap·data·저장소 전체 규칙 제외)
 function checkFile(file, html, relPath) {
   checkBalance(file, html);
@@ -834,6 +894,7 @@ function checkFile(file, html, relPath) {
   checkStructure(file, html, relPath);
   checkImages(file, html);
   checkLinks(file, html);
+  checkImagery(file, html);
 }
 
 // --selftest: 결함을 합성해 각 규칙이 실제로 무는지 + 정상판은 통과하는지 양방향 확인.
@@ -915,6 +976,31 @@ if (process.argv.includes('--selftest')) {
     ['missing-image', CLEAN.replace('assets/images/hero.webp', 'assets/images/__nope__.webp')],
     ['dead-link', CLEAN.replace('<a href="assets/images/hero.webp">', '<a href="__nope__.html">')],
   ];
+  // 10) 실사·렌더 대조군(2026-12-13) — 실제 data/products.json 판정으로 만든다. 정상판엔 '실물과 다른 제품의 실사 표지 + 실사 갤러리 +
+  //     구조 설명 렌더(예외) + 실물과 거의 같은 제품의 렌더'를 넣고(걸리면 오탐), 결함판은 하나씩 심는다.
+  const DS = imageryConfig().differs;
+  const D0 = DS.find((d) => d.structure.size) || DS[0];
+  const DK = DS.find((d) => d.files.length) || D0;
+  const SV = D0 && D0.structure.size ? [...D0.structure][0] : null;
+  const IMG_CLEAN = D0 ? CLEAN.replace('</body>',
+    '<section class="pd-hero" data-cover="photo" data-render-match="differs"><figure class="pd-cover"><img src="assets/images/covers/' + D0.slug + '_photo_4x5.jpg" alt="실물 사진"></figure></section>' +
+    '<section class="pd-gallery" id="gallery" data-real="1" data-real-scene="1"><p>모두 실제 제품을 찍은 사진입니다.</p><div class="pg-grid"><a class="pg-item" data-kind="photo" href="assets/images/covers/' + D0.slug + '_photo_4x5.jpg"><img src="assets/images/covers/' + D0.slug + '_photo_thumb.jpg" alt="실물 사진"></a></div></section>' +
+    (SV ? '<section class="pd-renders" data-render-match="differs"><div class="pg-grid"><a class="pg-item" data-kind="render" href="assets/images/covers/' + D0.slug + '_' + SV + '.jpg"><img src="assets/images/covers/' + D0.slug + '_' + SV + '.jpg" alt="구조 설명 CAD 3D 렌더"></a></div></section>' : '') +
+    '<section class="pd-renders" data-render-match="close"><div class="pg-grid"><a class="pg-item" data-kind="render" href="assets/images/covers/vintage-elevator_angle1.jpg"><img src="assets/images/covers/vintage-elevator_angle1.jpg" alt="빈티지 엘리베이터 부스 CAD 3D 렌더"></a></div></section>' +
+    '</body>') : null;
+  if (IMG_CLEAN) {
+    CASES.push(
+      ['render-differs', IMG_CLEAN.replace(D0.slug + '_photo_4x5.jpg" alt="실물 사진"></figure>', D0.slug + '_4x5.jpg" alt="CAD 3D 렌더"></figure>')], // 표지를 렌더로
+      ['render-differs', IMG_CLEAN.replace('</head>', '<meta property="og:image" content="https://luamiphoto.com/assets/images/covers/' + D0.slug + '_1x1.jpg"></head>')], // 공유 이미지에만 렌더
+      ['render-differs', IMG_CLEAN.replace('</body>', '<img src="assets/images/covers/w800/' + DK.slug + '_scene_cafe-w800-00000000.jpg" alt="연출 렌더"></body>')], // 축소본 경로의 연출 합성
+      ['render-mixed', IMG_CLEAN.replace('<div class="pg-grid"><a class="pg-item" data-kind="photo"', '<div class="pg-grid"><a class="pg-item" data-kind="render" href="assets/images/covers/folding-booth_angle1.jpg"><img src="assets/images/covers/folding-booth_angle1.jpg" alt="접이식 포토부스 CAD 3D 렌더"></a><a class="pg-item" data-kind="photo"')],
+      ['render-claim', IMG_CLEAN.replace('모두 실제 제품을 찍은 사진입니다.', '모두 실제 제품을 찍은 사진입니다.<span class="render-tag">CAD 3D 렌더</span>')],
+      ['render-claim', IMG_CLEAN.replace('<section class="pd-gallery"', '<p>제품 이미지는 설계 3D 이미지(CAD 3D 렌더)라 세부 모양은 바뀔 수 있습니다.</p><section class="pd-gallery"')],
+      ['staged-with-real', IMG_CLEAN.replace('</body>', '<section class="pd-staged" id="staged"><p>설치 예시</p></section></body>')],
+      ['render-label', IMG_CLEAN.replace('</body>', '<img src="assets/images/covers/folding-booth_angle1.jpg" alt="접이식 포토부스"></body>')],
+    );
+    if (DK.files.length) CASES.push(['render-differs', IMG_CLEAN.replace('</body>', '<img src="' + DK.files[0] + '" alt="CAD 3D 렌더"></body>')]); // 렌더 fallback
+  }
   const tmp = path.join(ROOT, 'tools', '.gate-selftest.html');
   const run = (html, file, relPath) => {
     viol.length = 0;
@@ -958,6 +1044,10 @@ if (process.argv.includes('--selftest')) {
     ok(staleLastmod([{ loc: '', lastmod: '' }], now, at, T).length === 1, 'stale-lastmod — lastmod 누락을 물었다');
   }
   ok(run(CLEAN).length === 0, '정상판 통과(오탐 없음)');
+  if (IMG_CLEAN) {
+    const g = run(IMG_CLEAN);
+    ok(g.length === 0, '실사·렌더 정상판 통과 — 실물과 다른 제품의 실사 표지·실사 갤러리·구조 설명 렌더(예외)·거의 같은 제품의 렌더 오탐 없음' + (g.length ? ' (걸린 것: ' + g.join(',') + ')' : ''));
+  }
   const cleanP = run(CLEAN_P);
   ok(cleanP.length === 0, '가격 정상판 통과 — 표식 금액·묶음·계산 예시·Offer·FAQ JSON-LD·og·포함 목록·설치 표·"제작·판매" 오탐 없음' + (cleanP.length ? ' (걸린 것: ' + cleanP.join(',') + ')' : ''));
   // data JSON 규칙: 합성 data 폴더로 정상/결함 양방향
@@ -1054,7 +1144,28 @@ if (process.argv.includes('--selftest')) {
       plant('index.html', '<b data-price-key="' + SETK + '">' + sw + ' ' + sm + '</b>', '<b data-price-key="' + SETK + '">' + sm + '</b>', 'price-condition', "홈 세트 금액 앞 '" + sw + "' 낱말 뗌");
       plant('products.html', '<ul class="fc-hl" data-list="included" data-includes="' + SETK + '">', '<ul class="fc-hl" data-list="included" data-includes="' + SETK + '"><li data-item="촬영 키오스크">촬영 키오스크</li>', 'package-binding', "허브 세트 포함 목록에 '촬영 키오스크' 덧붙임");
     }
-    console.log(bad ? '\n역검증 FAIL — ' + bad + '/' + n + '건' : '\n역검증 PASS — ' + n + '개 시험(합성 결함 ' + CASES.length + '종 + 실제 페이지에 심은 결함 ' + planted + '종 검출, 정상판·실제 페이지 ' + pages.length + '장 통과)');
+    // 10) 실사·렌더 — 실제 페이지는 통과하고, 같은 페이지에 결함을 하나 심으면 FAIL
+    const runImg = (r, html) => run(html, path.join(ROOT, r), r).filter((x) => IMG_RULES.has(x));
+    const imgPages = ['products/photo-kiosk.html', 'products/standard-booth.html', 'products/mirror-booth.html', 'products/vintage-elevator.html', 'products/folding-booth.html', 'products.html', 'index.html', 'pricing.html', 'blog.html', 'blog/photo-kiosk-story.html'];
+    for (const r of imgPages) {
+      const got = runImg(r, real(r));
+      ok(got.length === 0, '실제 ' + r + ' 실사·렌더 규칙 통과' + (got.length ? ' (걸린 것: ' + viol.filter((v) => IMG_RULES.has(v.rule)).slice(0, 3).map((v) => v.rule + ' ' + v.msg).join(' / ') + ')' : ''));
+    }
+    const plantImg = (r, from, to, rule, label) => {
+      planted++;
+      const src = real(r);
+      const hit = from instanceof RegExp ? from.test(src) : src.includes(from);
+      if (!hit) return ok(false, '실제 ' + r + ' 심기 실패 — 원문에 "' + from + '" 없음(' + label + ')');
+      const got = runImg(r, src.replace(from, to));
+      ok(got.includes(rule), '실제 ' + r + ' 에 ' + label + ' 심음 → ' + rule + ' FAIL' + (got.includes(rule) ? '' : ' (잡힌 것: ' + (got.join(',') || '없음') + ')'));
+    };
+    plantImg('products/photo-kiosk.html', 'covers/photo-kiosk_photo_4x5.jpg" width', 'covers/photo-kiosk_4x5.jpg" width', 'render-differs', '실사 표지를 옛 CAD 렌더 표지로 되돌림');
+    plantImg('index.html', 'covers/photo-kiosk_photo_', 'covers/photo-kiosk_', 'render-differs', '홈 카드의 포토키오스크 실사를 렌더로 되돌림');
+    plantImg('products/vintage-elevator.html', 'data-kind="photo"', 'data-kind="render"', 'render-mixed', '갤러리 실사 한 칸을 렌더로 바꿈');
+    plantImg('products/photo-kiosk.html', '<section class="pd-fit">', '<section class="pd-staged" id="staged"><div class="wrap"></div></section>\n<section class="pd-fit">', 'staged-with-real', '연출 합성(설치 예시) 섹션을 되살림');
+    plantImg('products/photo-kiosk.html', '크기·무게는 설계값입니다.', '설계값입니다. 제품 이미지는 설계 3D 이미지(CAD 3D 렌더)라 세부 모양은 바뀔 수 있습니다.', 'render-claim', '옛 설치 조건 주석(렌더라 모양이 바뀔 수 있음)을 되살림');
+    plantImg('products/folding-booth.html', /alt="[^"]*CAD 3D 렌더[^"]*"/, 'alt="접이식 포토부스"', 'render-label', "렌더 표지 대체글에서 '렌더' 표기를 뗌");
+    console.log(bad ? '\n역검증 FAIL — ' + bad + '/' + n + '건' : '\n역검증 PASS — ' + n + '개 시험(합성 결함 ' + CASES.length + '종 + 실제 페이지에 심은 결함 ' + planted + '종 검출, 정상판·실제 페이지 ' + (pages.length + imgPages.length) + '장 통과)');
   }
   process.exit(bad ? 1 : 0);
 }
