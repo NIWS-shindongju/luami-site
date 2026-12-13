@@ -113,5 +113,10 @@
       "scene_boutique",
       "scene_wedding"
     ]
-  }
+  },
+  "home_real": [
+    "P0670",
+    "P0662",
+    "P0663"
+  ]
 }

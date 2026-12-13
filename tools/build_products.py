@@ -1692,11 +1692,39 @@ def home_paths():
 </div></section>"""
 
 
+def home_kiosk_real(kio):
+    """홈 띠의 실사 3장(2026-12-13 동주님 실물 사진: "홈페이지 검색최적화랑 구성에 사용해 유용하게 사용해 억지로 넣지말고").
+    copy photo-kiosk.home_real = gallery.json 의 source_id 목록 — 그중 실제 있는 사진만(kind photo, 파일 존재). 없으면 None.
+    ★연출 렌더를 실사 자리에 섞지 않는다(표시광고법): 실사가 있으면 실사만, 없으면 예전 연출 렌더 띠(아래)로 돌아간다."""
+    real = {x.get("source_id"): x for x in G.get("photo-kiosk", []) if x.get("kind") == "photo" and (ROOT / x["src"]).exists()}
+    picks = [real[sid] for sid in COPY["photo-kiosk"].get("home_real", []) if sid in real][:3]
+    if not picks:
+        return None
+    cells = []
+    for it in picks:
+        ss = srcset_attr(it["src"], it["w"], 0, SZ_CELL)
+        isrc = (it.get("thumb") or it["src"]) if ss else it["src"]
+        pos = f' style="object-position:{it["home_position"]}"' if it.get("home_position") else ""
+        cells.append(f'    <figure class="ks-item"><img src="{u(isrc, 0)}"{ss} width="{it["w"]}" height="{it["h"]}" alt="{esc(it["alt"])}" loading="lazy" decoding="async"{pos}>'
+                     f'<figcaption>{esc(it["caption"])}</figcaption></figure>')
+    return f"""<section class="h-kstage" id="kiosk-new" aria-labelledby="ksTitle"><div class="wrap">
+  <div class="h-head"><div><span class="idxlabel">NEW · 목재 포토키오스크</span><h2 id="ksTitle">매장에 들이는 <i>포토키오스크</i></h2><p>진한 월넛 원목 헤드를 삼각대에 세우거나 카운터에 올려 씁니다. 아래는 브랜드 쇼룸과 코엑스 전시에 실제로 설치한 사진입니다.</p></div><a class="h-link" href="products/{kio["slug"]}.html#gallery">실제 사진 더 보기 →</a></div>
+  <div class="ks-grid">
+{chr(10).join(cells)}
+  </div>
+  <div class="ks-cta"><a class="btn" href="#contact" data-pick-product="{esc(kio["name"])}">{esc(kio["name"])} 견적 받기 <span aria-hidden="true">→</span></a><a class="h-link" href="products/{kio["slug"]}.html#configs">삼각대형·선반형 보기 →</a></div>
+</div></section>"""
+
+
 def home_kiosk_staged():
-    """홈 '목재 포토키오스크' 띠(2026-10-20 동주님: "목재키오스크 새로 론칭한거 주력으로 팔아보자"). 설치 예시 3장 + 키오스크 견적.
+    """홈 '목재 포토키오스크' 띠(2026-10-20 동주님: "목재키오스크 새로 론칭한거 주력으로 팔아보자"). 키오스크 견적 + 사진 3장.
+    2026-12-13: 실사가 있으면 실사 3장(§home_kiosk_real). 실사가 없을 때만 아래 설치 예시(연출 렌더) 3장 —
     ★매장 사진은 실제 설치 사례가 아니다 — 머리말·칸마다 '연출 렌더' 표기, 실사 갤러리(#gallery)와 섹션을 분리(표시광고법).
     그림 = copy photo-kiosk.staged 의 home 목록(없으면 앞에서 3장) 중 파일이 있는 것. 하나도 없으면 띠 자체를 안 만든다."""
     kio = BYSLUG["photo-kiosk"]
+    real = home_kiosk_real(kio)
+    if real:
+        return real
     stg = COPY["photo-kiosk"].get("staged") or {}
     items = {it["variant"]: it for it in stg.get("items", [])}
     order = stg.get("home") or [it["variant"] for it in stg.get("items", [])]
