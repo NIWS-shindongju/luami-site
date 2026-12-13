@@ -542,9 +542,11 @@ html.lb-open,html.lb-open body{overflow:hidden}
 .cf-img{position:relative;aspect-ratio:4/5;background:var(--tile)}
 .cf-img img{width:100%;height:100%;object-fit:cover;display:block}
 .cf-img .render-tag{top:auto;bottom:10px;left:10px}
+.pd-cover .photo-tag{position:absolute;left:12px;bottom:12px;z-index:2;font-size:12px;font-weight:600;line-height:1.3;color:#fff;background:rgba(24,33,27,.6);padding:5px 9px;border-radius:6px;pointer-events:none;max-width:calc(100% - 24px)}   /* 실사 표지 표기(2026-12-13) — 렌더의 'CAD 3D 렌더'와 짝 */
 .cf-item figcaption{display:flex;flex-direction:column;gap:8px;padding:20px 22px 24px}
 .cf-item figcaption b{font-family:var(--serif);font-weight:700;font-size:20px;line-height:1.35;color:var(--ink)}
 .cf-item figcaption span{font-size:15px;line-height:1.7;color:var(--muted)}
+.cf-item figcaption .cf-src{font-size:13px;line-height:1.5;letter-spacing:.01em}   /* 구성 그림이 실사일 때 장소·날짜(2026-12-13) */
 .stg-grid{grid-template-columns:repeat(3,1fr);grid-auto-rows:auto}
 .stg-grid .pg-item{aspect-ratio:4/3}
 .stg-grid .pg-cap{opacity:1}          /* 연출 렌더 표기는 마우스를 올리지 않아도 늘 보여야 한다(실사례 오인 방지) */

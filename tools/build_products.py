@@ -23,6 +23,10 @@
   표지가 없으면 products.json 의 fallback(제품당 경로 한 줄). fallback 이 렌더인데 이미지 안에 'CAD 3D 렌더'
   글자가 없으면 "baked_label": false 로 두면 큰 자리에서도 화면 위 표기를 얹는다.
   python3 tools/build_products.py --covers-from <dir>   # <dir>/<slug>_<variant>.jpg 를 복사해 넣고 빌드
+실사·렌더 원칙(2026-12-13, products.json site.imagery._doc · lineup[].imagery): 겉모습 = 실사, 구조 = 설계 3D, 아직 없는 것 = 렌더.
+  cover='photo' → covers/<slug>_photo_<변형>.jpg 를 표지·카드·공유 이미지로. render_match='differs'(렌더가 실물과 다름) → 겉모습 렌더는
+  어디에도 안 쓰고 구조 설명(role=structure)만 '설계 3D 이미지' 칸에. 'close' → 렌더 표지는 둘 수 있으나 갤러리는 실사만, 렌더는 아래 따로.
+  실제 설치·행사 사진이 한 장이라도 있으면 연출 합성(staged)은 내린다. 게이트: tools/site-gate.js 의 render-* 규칙.
 멱등: 입력이 같으면 출력이 같다(파일·sitemap 모두). 사용: python3 tools/build_products.py [--check]
   --check  파일을 쓰지 않고, 바뀔 파일 목록만 출력(바뀔 게 있으면 종료코드 1)
 """
@@ -340,9 +344,27 @@ def cover_path(slug, variant):
     return rel if (ROOT / rel).exists() else None
 
 
+def imagery(slug):
+    """products.json 제품의 imagery(2026-12-13 실사·렌더 원칙) — 없으면 {}."""
+    return (BYSLUG.get(slug) or {}).get("imagery") or {}
+
+
+def render_match(slug):
+    """렌더가 실물과 얼마나 같은가: 'differs'(다름 → 외관 자리에 렌더 금지) · 'close'(거의 같음) · None(판정 없음·실사 없음)."""
+    return imagery(slug).get("render_match")
+
+
 def cover(prod, variant="4x5"):
-    """{'src','kind','label','position','w','h','is_cover'} — 3D 표지가 있으면 그것, 없으면 fallback."""
+    """{'src','kind','label','position','w','h','is_cover'} — 실사 표지(imagery.cover='photo') → 3D 표지 → fallback 순.
+    실사 표지 파일 = covers/<slug>_photo_<variant>.jpg (없는 변형은 photo_4x5)."""
     slug = prod["slug"]
+    im = prod.get("imagery") or {}
+    if im.get("cover") == "photo":
+        prel = cover_path(slug, "photo_" + variant) or cover_path(slug, "photo_4x5")
+        if prel:
+            w, h = dims(prel)
+            return {"src": prel, "kind": "photo", "position": "50% 50%", "w": w, "h": h, "is_cover": False,
+                    "alt": im.get("cover_alt") or prod["name"], "photo_cover": True}
     rel = cover_path(slug, variant)
     if rel:
         w, h = dims(rel)
@@ -359,6 +381,8 @@ def cover(prod, variant="4x5"):
 def cover_alt(prod, img):
     if img is None:
         return prod["name"]
+    if img.get("photo_cover"):
+        return img["alt"]
     if img.get("is_cover"):
         return f"{prod['name']} — CAD 3D 렌더"
     for it in G.get(prod["slug"], []):
@@ -371,6 +395,15 @@ def cover_alt(prod, img):
 
 def u(rel, depth):
     return "../" * depth + rel
+
+
+def photo_tag(img, prod):
+    """실사 표지 위 '실제 사진 · 장소(· 날짜)' 표기(2026-12-13) — 렌더에 'CAD 3D 렌더'를 붙이듯 실사도 무엇인지 밝힌다.
+    imagery.cover_caption 이 있을 때만(날짜를 확인 못 한 사진은 장소만)."""
+    if not img or not img.get("photo_cover"):
+        return ""
+    cap = (prod.get("imagery") or {}).get("cover_caption")
+    return f'<span class="photo-tag">{esc(cap)}</span>' if cap else ""
 
 
 def render_tag(img, large=False, alt=None):
@@ -501,10 +534,8 @@ def img_tag(img, depth, alt, cls="", lazy=True, sizes=None, priority=False):
 SCENE_RANK = {"install": 0, "event": 0, "detail": 1, "render": 2, "factory": 3}
 
 
-def gallery(slug):
-    """상세 사진 묶음 — 실사(설치·행사 → 디테일) 먼저, 그다음 3D 표지 보조 각도, 그다음 나머지 렌더·출고 전.
-    첫 화면 표지가 이미 3D 렌더라 갤러리는 실제 현장 사진으로 시작한다(실사가 없는 제품은 렌더가 맨 앞)."""
-    hide = set(SITE.get("gallery_hide_scenes") or [])
+def _render_candidates(slug):
+    """3D 표지 보조 각도(angle*) + extra 렌더. 각 항목 role = appearance(겉모습) | structure(접는 구조 등 사진으로 못 보이는 것)."""
     items = []
     labels = SITE["covers"].get("angle_labels", {}).get(slug, {})  # products.json site.covers.angle_labels — 정면 컷이 없는 제품의 이름 바꾸기
     for v, vname in (("angle1", "정면"), ("angle2", "다른 방향"), ("angle3", "높은 시점")):
@@ -513,16 +544,46 @@ def gallery(slug):
         if rel:
             w, h = dims(rel)
             items.append({"src": rel, "thumb": rel, "w": w, "h": h, "kind": "render", "scene": "render", "is_cover": True,
-                          "alt": f"{BYSLUG[slug]['name']} CAD 3D 렌더 — {vname}", "caption": f"CAD 3D 렌더 · {vname}"})
+                          "alt": f"{BYSLUG[slug]['name']} CAD 3D 렌더 — {vname}", "caption": f"CAD 3D 렌더 · {vname}", "role": "appearance"})
     for ex in SITE["covers"].get("extra", {}).get(slug, []):
         rel = cover_path(slug, ex["variant"])
         if rel:
             w, h = dims(rel)
             items.append({"src": rel, "thumb": rel, "w": w, "h": h, "kind": "render", "scene": "render", "is_cover": True,
-                          "alt": ex["alt"], "caption": ex["caption"]})
-    items += [x for x in G.get(slug, []) if x.get("scene") not in hide]
+                          "alt": ex["alt"], "caption": ex["caption"], "role": ex.get("role", "appearance")})
+    return items
+
+
+def _gallery_items(slug):
+    hide = set(SITE.get("gallery_hide_scenes") or [])
+    return [x for x in G.get(slug, []) if x.get("scene") not in hide]
+
+
+def gallery(slug):
+    """상세 사진 묶음.
+    - 실사가 있는 제품: 실사만(설치·행사 → 디테일 → 출고 전). 렌더는 섞지 않는다 — 같은 격자에 나란히 놓이면 실물과의
+      차이가 바로 비교돼 실사의 믿음까지 깎인다(2026-12-13). 렌더는 render_block() 이 갤러리 아래에 따로 묶는다.
+    - 실사가 없는 제품(접이식 등): 예전 그대로 3D 표지 보조 각도·렌더가 갤러리(렌더가 맨 앞)."""
+    g = _gallery_items(slug)
+    photos = [x for x in g if x.get("kind") == "photo"]
+    if photos:
+        ranked = sorted(enumerate(photos), key=lambda t: (SCENE_RANK.get(t[1].get("scene"), 1), t[0]))
+        return [x for _, x in ranked]
+    items = _render_candidates(slug) + g
     ranked = sorted(enumerate(items), key=lambda t: (SCENE_RANK.get(t[1].get("scene"), 1), not t[1].get("is_cover"), t[0]))
     return [x for _, x in ranked]
+
+
+def render_block(slug):
+    """실사가 있는 제품의 '설계 3D 이미지' 묶음(갤러리 아래 따로).
+    render_match='differs' → 구조 설명(role=structure)만 · 'close'·판정 없음 → 전부 · 실사 없음 → [](갤러리가 곧 렌더)."""
+    g = _gallery_items(slug)
+    if not any(x.get("kind") == "photo" for x in g):
+        return []
+    cands = _render_candidates(slug) + [dict(x, role=x.get("role", "appearance")) for x in g if x.get("kind") == "render"]
+    if render_match(slug) == "differs":
+        cands = [x for x in cands if x.get("role") == "structure"]
+    return cands
 
 
 def visible_caption(it, tagged):
@@ -768,8 +829,11 @@ def detail_page(prod, idx):
     is_custom = slug == "custom"
     cov = cover(prod, "4x5")
     gal = gallery(slug)
+    rb = render_block(slug)  # 실사가 있는 제품의 렌더 — 갤러리와 섞지 않고 아래에 따로
+    rm = render_match(slug)
     n_photo = sum(1 for x in gal if x["kind"] == "photo")
-    n_render = sum(1 for x in gal if x["kind"] == "render")
+    n_render = sum(1 for x in gal if x["kind"] == "render") + len(rb)
+    n_scene = sum(1 for x in gal if x["kind"] == "photo" and x.get("scene") in ("install", "event"))
     st = stories(slug)
     seo = prod["seo"]
     desc = tmpl(seo["description"])
@@ -801,7 +865,15 @@ def detail_page(prod, idx):
             offers.append(offer(m["rental_summary"], "렌탈 · " + PR["items"][m["rental_summary"]]["label"], lease=True))
         if m.get("purchase"):
             offers.append(offer(m["purchase"], "구매"))
-        imgs = [BASE + "/" + cov["src"]] + [BASE + "/" + x["src"] for x in gal[:3]]
+        # 대표 이미지 목록(검색 결과·공유 미리보기로 그대로 나간다) — 실사가 있으면 실사 먼저, 실물과 다른(differs) 렌더는 빼고.
+        real = [x for x in gal if x["kind"] == "photo"][:3]
+        if cov["kind"] == "photo" or not real:
+            first = [cov] + (real or gal[:3])
+        elif rm == "differs":
+            first = real
+        else:
+            first = real + [cov]
+        imgs = [BASE + "/" + x["src"] for x in first]
         lds.append({"@context": "https://schema.org", "@type": "Product", "name": prod["name"],
                     "alternateName": prod["name_en"], "description": c["hero"], "image": list(dict.fromkeys(imgs)),
                     "brand": {"@type": "Brand", "name": "루아미"}, "url": f"{BASE}/products/{slug}.html",
@@ -831,11 +903,12 @@ def detail_page(prod, idx):
         jl.append(f'<a href="#stories">사례·이야기 {len(st)}</a>')
     jl.append('<a href="#faq">자주 묻는 질문</a>')
     hero_jump = '<nav class="pd-jump" aria-label="이 페이지 바로가기">' + "".join(jl) + "</nav>"
+    rm_attr = f' data-render-match="{rm}"' if rm else ""
     out.append(f"""
-<section class="pd-hero"><div class="wrap">
+<section class="pd-hero" data-cover="{cov['kind']}"{rm_attr}><div class="wrap">
   <nav class="crumb" aria-label="현재 위치"><a href="{pre}index.html">홈</a><span aria-hidden="true">›</span><a href="{pre}products.html">제품</a><span aria-hidden="true">›</span><span aria-current="page">{esc(prod['name'])}</span></nav>
   <div class="pd-grid">
-    <figure class="pd-cover">{img_tag(cov, depth, cover_alt(prod, cov), priority=True, sizes=SZ_COVER)}{render_tag(cov, large=True)}</figure>
+    <figure class="pd-cover">{img_tag(cov, depth, cover_alt(prod, cov), priority=True, sizes=SZ_COVER)}{render_tag(cov, large=True)}{photo_tag(cov, prod)}</figure>
     <div class="pd-info">
       <span class="idxlabel">{num}</span>
       <h1>{esc(prod['name'])}</h1>
@@ -868,16 +941,25 @@ def detail_page(prod, idx):
     # 놓는 방식(구성) — copy 의 configs (2026-10-20 포토키오스크: 삼각대형 / 선반형). 표지 변형 파일이 없으면 그 칸은 빠진다.
     cfgs = []
     for cf in c.get("configs", []):
-        rel = cover_path(slug, cf["variant"])
+        # 실사 구성 그림(cf.photo = 표지 폴더의 변형 이름, 2026-12-13)이 있으면 그것. 실물과 다른(differs) 렌더는 구성 그림으로도 안 쓴다.
+        prel = cover_path(slug, cf["photo"]) if cf.get("photo") else None
+        rel = prel or (None if rm == "differs" else cover_path(slug, cf["variant"]))
         if not rel:
             continue
         w, h = dims(rel)
         ss = srcset_attr(rel, w, depth, SZ_CELL) if Image is not None else ""
         isrc = small_cover(rel) if (ss and Image is not None) else rel
-        alt = cf["alt"]
-        tag = render_tag({"kind": "render", "is_cover": True}, alt=alt)
-        cfgs.append(f'    <figure class="cf-item"><div class="cf-img"><img src="{u(isrc, depth)}"{ss} width="{w}" height="{h}" alt="{esc(alt)}" loading="lazy" decoding="async">{tag}</div>'
-                    f'<figcaption><b>{esc(cf["title"])}</b><span>{esc(tmpl(cf["body"]))}</span></figcaption></figure>')
+        if prel:
+            alt = cf.get("photo_alt") or cf["alt"]
+            tag = ""
+            src_note = f'<span class="cf-src">{esc(cf["photo_note"])}</span>' if cf.get("photo_note") else ""
+        else:
+            alt = cf["alt"]
+            tag = render_tag({"kind": "render", "is_cover": True}, alt=alt)
+            src_note = ""
+        kind = "photo" if prel else "render"
+        cfgs.append(f'    <figure class="cf-item" data-kind="{kind}"><div class="cf-img"><img src="{u(isrc, depth)}"{ss} width="{w}" height="{h}" alt="{esc(alt)}" loading="lazy" decoding="async">{tag}</div>'
+                    f'<figcaption><b>{esc(cf["title"])}</b><span>{esc(tmpl(cf["body"]))}</span>{src_note}</figcaption></figure>')
     if cfgs:
         ch = c.get("configs_head", {})
         out.append(f"""<section class="pd-configs" id="configs"><div class="wrap">
@@ -902,37 +984,40 @@ def detail_page(prod, idx):
 </div></section>
 """)
 
-    # 사례 사진 갤러리
+    def gcell(it, span=""):
+        """갤러리 칸 하나. span: ' pg-wide'(첫 장 2×2) · ' pg-w2'(가로 2칸) · ''(1칸). data-kind = photo|render — 게이트가 섞임을 잰다."""
+        tw, th = thumb_dims(it)
+        cap = it.get("caption", "")
+        tag = render_tag(it)
+        vcap = visible_caption(it, bool(tag))
+        first = span == " pg-wide"
+        # 작은 후보(썸네일·표지 축소본) + 원본 srcset, sizes = 칸 폭(2칸짜리 pg-wide·pg-w2 는 넓게) — 넓은 칸이 600px 썸네일을 늘려 쓰지 않게(D16)
+        ss = srcset_attr(it["src"], it["w"], depth, SZ_WIDE if span else SZ_CELL)
+        if ss:
+            isrc = (it.get("thumb") if it.get("thumb") and it["thumb"] != it["src"] else small_cover(it["src"]) if it.get("is_cover") and Image is not None else it["src"])
+            iw, ih = it["w"], it["h"]
+        else:
+            isrc = it["src"] if first else (it.get("thumb") or it["src"])
+            iw, ih = (it["w"], it["h"]) if first else (tw, th)
+        return (f'    <a class="pg-item{span}" data-kind="{it["kind"]}" href="{u(it["src"], depth)}" data-w="{it["w"]}" data-h="{it["h"]}" data-caption="{esc(cap)}">'
+                f'<img src="{u(isrc, depth)}"{ss} width="{iw}" height="{ih}" alt="{esc(it["alt"])}" loading="lazy" decoding="async"{contain_style(it)}>'
+                f'{tag}' + (f'<span class="pg-cap">{esc(vcap)}</span>' if vcap else '') + '</a>')
+
+    # 사례 사진 갤러리 — 실사가 있는 제품은 실사만(gallery()). 렌더는 아래 '설계 3D 이미지'로 따로.
     if gal:
-        cells = []
         # 첫 장은 2×2, 나머지는 1칸. 4열 격자의 마지막 줄이 비지 않도록 끝에서 k장을 가로 2칸으로 넓힌다.
         k = (4 - (len(gal) + 3) % 4) % 4 if len(gal) > 1 else 0
         k = min(k, len(gal) - 1)
-        for i, it in enumerate(gal):
-            tw, th = thumb_dims(it)
-            cap = it.get("caption", "")
-            tag = render_tag(it)
-            vcap = visible_caption(it, bool(tag))
-            span = " pg-wide" if i == 0 else (" pg-w2" if i >= len(gal) - k else "")
-            # 작은 후보(썸네일·표지 축소본) + 원본 srcset, sizes = 칸 폭(2칸짜리 pg-wide·pg-w2 는 넓게) — 넓은 칸이 600px 썸네일을 늘려 쓰지 않게(D16)
-            wide = i == 0 or span == " pg-w2"
-            ss = srcset_attr(it["src"], it["w"], depth, SZ_WIDE if wide else SZ_CELL)
-            if ss:
-                isrc = (it.get("thumb") if it.get("thumb") and it["thumb"] != it["src"] else small_cover(it["src"]) if it.get("is_cover") and Image is not None else it["src"])
-                iw, ih = it["w"], it["h"]
-            else:
-                isrc = it["src"] if i == 0 else (it.get("thumb") or it["src"])
-                iw, ih = (it["w"], it["h"]) if i == 0 else (tw, th)
-            cells.append(
-                f'    <a class="pg-item{span}" href="{u(it["src"], depth)}" data-w="{it["w"]}" data-h="{it["h"]}" data-caption="{esc(cap)}">'
-                f'<img src="{u(isrc, depth)}"{ss} width="{iw}" height="{ih}" alt="{esc(it["alt"])}" loading="lazy" decoding="async"{contain_style(it)}>'
-                f'{tag}' + (f'<span class="pg-cap">{esc(vcap)}</span>' if vcap else '') + '</a>')
+        cells = [gcell(it, " pg-wide" if i == 0 else (" pg-w2" if i >= len(gal) - k else "")) for i, it in enumerate(gal)]
+        gal_render = sum(1 for x in gal if x["kind"] == "render")
         note = f"{gword}을 누르면 크게 볼 수 있습니다." if n_photo else "이미지를 누르면 크게 볼 수 있습니다."
-        if n_render and not n_photo:
+        if gal_render and not n_photo:
             note += " 아직 실물 사진이 없어 설계 3D 이미지(CAD 3D 렌더)로 보여 드립니다."
-        elif n_render:
+        elif gal_render:
             note += " 실제 사진이 아닌 설계 3D 이미지에는 ‘CAD 3D 렌더’라고 표시했습니다."
-        out.append(f"""<section class="pd-gallery" id="gallery"><div class="wrap">
+        elif n_photo:
+            note += " 모두 실제 제품을 찍은 사진입니다."
+        out.append(f"""<section class="pd-gallery" id="gallery" data-real="{n_photo}" data-real-scene="{n_scene}"><div class="wrap">
 {sec_head(f'{gword} {len(gal)}장', f'{gword}으로 보기' if n_photo else '3D 이미지로 보기', note)}
   <div class="pg-grid" data-gallery="{slug}">
 {chr(10).join(cells)}
@@ -940,9 +1025,29 @@ def detail_page(prod, idx):
 </div></section>
 """)
 
+    # 설계 3D 이미지(2026-12-13) — 실사가 있는 제품의 렌더를 갤러리 아래 따로. 실물과 다른(differs) 제품은 구조 설명 렌더만,
+    #   거의 같은(close) 제품은 보조 각도까지. 머리말에 무엇이 렌더인지·실물과 다른 점을 밝힌다.
+    if rb:
+        im = imagery(slug)
+        if rm == "differs":
+            rtitle = im.get("render_title") or "구조 보기"
+            rnote = im.get("render_note") or "사진으로 보여 드리기 어려운 구조를 설계 3D 이미지로 보여 드립니다. 색·마감은 위 실제 사진을 봐 주세요."
+        else:
+            rtitle = im.get("render_title") or "설계 3D 이미지로 보기"
+            rnote = im.get("render_note") or "설계 3D 이미지(CAD 3D 렌더)입니다. 실제 설치 모습은 위 사진을 봐 주세요."
+        rcells = [gcell(it) for it in rb]
+        out.append(f"""<section class="pd-renders" id="renders" data-render-match="{rm or 'none'}"><div class="wrap">
+{sec_head(f'설계 3D 이미지 {len(rb)}장', esc(rtitle), esc(rnote))}
+  <div class="pg-grid stg-grid rd-grid" data-gallery="{slug}-renders">
+{chr(10).join(rcells)}
+  </div>
+</div></section>
+""")
+
     # 매장 설치 예시(연출 렌더) — copy 의 staged (2026-10-20). ★실제 설치 사례가 아니다: 갤러리·cases/ 와 분리하고
     #   모든 칸에 '설치 예시 · 연출 렌더' 표기 + 머리말에 합성 방법을 밝힌다(표시광고법). 파일이 없는 칸은 빠진다.
-    stg = c.get("staged")
+    #   2026-12-13: 실제 설치·행사 사진이 한 장이라도 생기면 내린다 — 합성 장면은 실사가 없을 때의 대용일 뿐이다.
+    stg = c.get("staged") if not n_scene else None
     if stg:
         cells = []
         for it in stg.get("items", []):
@@ -1421,7 +1526,7 @@ def pricing_page():
 {sec_head('렌탈', '스탠다드 부스 렌탈', esc(r['desc']), f'<a class="ps-link" href="products/standard-booth.html">스탠다드 부스 보기 →</a>')}
   <div class="price-grid">
     <div>{package_card('standard-booth')}</div>
-    <figure class="pp-fig"><a href="products/standard-booth.html">{img_tag(cover(std, '4x5'), 0, '스탠다드 부스')}{render_tag(cover(std, '4x5'), large=True)}</a><figcaption>스탠다드 부스 · 가로·세로 1.86m, 높이 2.1m</figcaption></figure>
+    <figure class="pp-fig"><a href="products/standard-booth.html">{img_tag(cover(std, '4x5'), 0, cover_alt(std, cover(std, '4x5')))}{render_tag(cover(std, '4x5'), large=True)}</a><figcaption>스탠다드 부스 · 가로·세로 1.86m, 높이 2.1m</figcaption></figure>
   </div>
 </div></section>
 """)
