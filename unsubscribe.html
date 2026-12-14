@@ -22,6 +22,7 @@
   button { font:inherit; width:100%; margin-top:22px; padding:14px; min-height:48px; border:0; border-radius:8px; background:var(--ink); color:#fff; font-size:16px; font-weight:600; cursor:pointer; }
   button:focus-visible, input:focus-visible, select:focus-visible { outline:3px solid var(--gold); outline-offset:2px; }
   .note { color:var(--sub); font-size:14px; }
+  #unsub-slow a { color:var(--accent); font-weight:600; }
   .done { display:none; }
   body.is-done .form-area { display:none; }
   body.is-done .done { display:block; }
@@ -54,6 +55,7 @@
       </select>
       <button type="submit">수신거부하기</button>
     </form>
+    <p class="note" id="unsub-slow" role="alert" hidden style="margin-top:16px">접수가 늦어지고 있어요. <a id="unsub-mail" href="mailto:luami@luamiphoto.com?subject=%EC%88%98%EC%8B%A0%EA%B1%B0%EB%B6%80">메일로 수신거부 보내기</a>를 눌러 주셔도 똑같이 처리됩니다.</p>
     <p class="note" style="margin-top:16px">받으신 메일에 ‘수신거부’라고 회신해 주셔도 똑같이 처리됩니다.</p>
   </div>
 
@@ -74,6 +76,17 @@
   if (q.get("done") === "1") { document.body.classList.add("is-done"); return; }
   var e = (q.get("e") || "").trim();
   if (/^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(e)) { document.getElementById("email").value = e; }
+  /* 접수가 늦을 때(2026-12-14) — 전송 서비스가 응답하지 않으면 8초 뒤 메일로 보내는 길을 띄운다(주소는 본문에 채움) */
+  var f = document.getElementById("unsub");
+  f.addEventListener("submit", function () {
+    setTimeout(function () {
+      var box = document.getElementById("unsub-slow"), a = document.getElementById("unsub-mail");
+      var addr = (document.getElementById("email").value || "").trim();
+      a.href = "mailto:luami@luamiphoto.com?subject=" + encodeURIComponent("수신거부") +
+        "&body=" + encodeURIComponent("광고 메일 수신거부 요청\n이메일: " + addr);
+      box.hidden = false;
+    }, 8000);
+  });
 })();
 </script>
 </body>

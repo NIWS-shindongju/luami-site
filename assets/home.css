@@ -349,6 +349,17 @@
 /* 잘못 적은 칸으로 초점이 갈 때 고정 바에 가리지 않게(브라우저가 첫 오류 칸을 scrollIntoView) */
 #contact input,#contact select,#contact textarea,#contact .qf-type,#contact .consent,#contact legend{scroll-margin-top:112px;scroll-margin-bottom:28px}
 .cbtn:disabled{opacity:.7;cursor:progress}
+/* 전송이 늦을 때 다른 길(2026-12-14) — 8초 안에 넘어가지 않으면 폼 버튼 아래에 카톡·메일·전화(quote-form.js) */
+.qf-slow{margin-top:12px;padding:14px 16px;border:1px solid var(--accent-l);border-radius:10px;background:rgba(169,211,190,.10)}
+.qf-slow[hidden]{display:none}
+.h-band .qf-slow p{margin:0;max-width:none;font-size:14.5px;line-height:1.6;color:var(--cream)}
+.qf-slow p b{display:block;font-size:16px;margin-bottom:2px}
+.qf-slow-act{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.qf-slow-act a{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--field);color:var(--cream);font-size:15px;font-weight:600;text-decoration:none}
+.qf-slow-act a.kakao{background:#FEE500;border-color:#FEE500;color:#191919}
+.qf-slow-act a:focus-visible{outline:2px solid var(--accent-l);outline-offset:2px}
+.h-band .qf-slow p.qf-copied{margin-top:8px;font-size:13.5px;color:#D6DAD3}
+@media(max-width:560px){.qf-slow-act a{flex:1 1 100%}}
 /* 미끼 칸(_honey) — 화면·낭독기·탭 순서 모두에서 숨김(로봇만 채운다) */
 .cform .hpot{position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden;opacity:0}
 /* iOS: 16px 미만 입력칸은 초점 때 화면을 확대한다 */
