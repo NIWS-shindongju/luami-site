@@ -63,8 +63,44 @@
     setTimeout(function () { sub.disabled = true; sub.setAttribute('aria-busy', 'true'); if (subT) subT.textContent = '보내는 중…'; }, 0);
     clearTimeout(slowT);
     slowT = setTimeout(showSlow, SLOW_MS);
+    if (!SHEET_URL || !window.fetch || !window.URLSearchParams || !window.FormData) return;   // 예전 길: FormSubmit 으로 바로 전송
+    e.preventDefault();
+    sendSheet();
   });
   window.addEventListener('pageshow', function (e) { if (e.persisted) unlock(); });
+
+  /* 문의 접수 주소(2026-12-14) — 회사 구글 계정의 Apps Script 웹 앱(tools/inquiry-apps-script/Code.js):
+     구글 시트에 한 줄 저장 + 회사 메일 알림. 접수 확인({ok:true})이 오면 FormSubmit 에도 사본을 보내고(기다리지 않음)
+     감사 페이지로 간다. 시트가 실패·지연(10초)이면 예전처럼 FormSubmit 으로 보낸다 — 그래도 늦으면 8초 안내가 이미 떠 있다.
+     비어 있으면 예전 길(FormSubmit 만)을 그대로 쓴다. */
+  var SHEET_URL = '';
+  var SHEET_MS = 10000;
+  function sendSheet() {
+    var body = new URLSearchParams(new FormData(f));
+    var finished = false;
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var guard = setTimeout(function () { if (ctrl) ctrl.abort(); viaFormSubmit(); }, SHEET_MS);
+    function viaFormSubmit() {
+      if (finished) return;
+      finished = true;
+      clearTimeout(guard);
+      HTMLFormElement.prototype.submit.call(f);   // submit 이벤트 없이 원래 주소(FormSubmit)로 — 8초 안내 타이머는 그대로
+    }
+    fetch(SHEET_URL, { method: 'POST', body: body, signal: ctrl ? ctrl.signal : undefined })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (finished) return;
+        if (!j || j.ok !== true) { viaFormSubmit(); return; }
+        finished = true;
+        clearTimeout(guard);
+        clearTimeout(slowT);
+        try { fetch(f.action, { method: 'POST', body: new URLSearchParams(new FormData(f)), mode: 'no-cors', keepalive: true }); } catch (err) { /* 사본은 실패해도 된다 */ }
+        location.href = THANKS_URL;
+      })
+      .catch(function () { viaFormSubmit(); });
+  }
+  var nextIn = f.querySelector('input[name="_next"]');
+  var THANKS_URL = nextIn && nextIn.value ? nextIn.value : 'thanks.html';
 
   /* 전송이 늦을 때 다른 길(2026-12-14) — 전송 서비스(FormSubmit)가 응답하지 않아 휴대폰에서 '보내는 중…'에 멈춘 채
      문의가 사라졌다(동주님 휴대폰 실측). 8초 안에 다음 화면으로 넘어가지 않으면 그 자리에 카톡·메일·전화를 띄운다.
