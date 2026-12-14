@@ -49,15 +49,83 @@
   var sub = f.querySelector('button[type="submit"]');
   var subT = sub && sub.querySelector('.cbtn-t');
   var subLabel = subT ? subT.textContent : '';
-  function unlock() { if (sub) { sub.disabled = false; sub.removeAttribute('aria-busy'); if (subT) subT.textContent = subLabel; } }
+  var slowT = null, slowBox = null;
+  function unlock() {
+    clearTimeout(slowT);
+    if (slowBox) slowBox.hidden = true;
+    if (sub) { sub.disabled = false; sub.removeAttribute('aria-busy'); if (subT) subT.textContent = subLabel; }
+  }
   f.addEventListener('submit', function (e) {
     if (!picked()) { e.preventDefault(); go(1, true); return; }
     if (e.defaultPrevented || !sub) return;
     if (sub.disabled) { e.preventDefault(); return; }
     /* 잠그는 건 이번 전송이 시작된 다음 틱 — 같은 틱에 disabled 를 걸면 일부 브라우저가 전송 자체를 취소한다 */
     setTimeout(function () { sub.disabled = true; sub.setAttribute('aria-busy', 'true'); if (subT) subT.textContent = '보내는 중…'; }, 0);
+    clearTimeout(slowT);
+    slowT = setTimeout(showSlow, SLOW_MS);
   });
   window.addEventListener('pageshow', function (e) { if (e.persisted) unlock(); });
+
+  /* 전송이 늦을 때 다른 길(2026-12-14) — 전송 서비스(FormSubmit)가 응답하지 않아 휴대폰에서 '보내는 중…'에 멈춘 채
+     문의가 사라졌다(동주님 휴대폰 실측). 8초 안에 다음 화면으로 넘어가지 않으면 그 자리에 카톡·메일·전화를 띄운다.
+     메일은 적은 내용을 본문에 채우고, 카톡은 누를 때 내용을 복사해 붙여 넣게 한다. 전송이 늦게라도 끝나면 그대로 감사 페이지로 간다. */
+  var SLOW_MS = 8000;
+  var INBOX = 'luami@luamiphoto.com';
+  var KAKAO = 'https://pf.kakao.com/_YRxoPX/chat';
+  var TEL = '01036297743', TEL_SHOW = '010-3629-7743';
+  var FIELDS = [['event_type', '행사 종류'], ['event_date', '날짜'], ['region', '설치 지역'], ['name', '성함 / 회사'],
+    ['phone', '연락처'], ['product', '제품'], ['units', '대수'], ['message', '더 알려 주실 내용']];
+  function summary() {
+    var out = [];
+    for (var k = 0; k < FIELDS.length; k++) {
+      var fe = f.elements[FIELDS[k][0]];
+      var v = fe && fe.value != null ? String(fe.value).trim() : '';
+      if (v) out.push(FIELDS[k][1] + ': ' + v);
+    }
+    return out.join('\n');
+  }
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text) n.textContent = text;
+    return n;
+  }
+  var mailA = null, copied = null;
+  function buildSlow() {
+    slowBox = el('div', 'qf-slow');
+    slowBox.setAttribute('role', 'alert');
+    var p = el('p');
+    p.appendChild(el('b', '', '전송이 늦어지고 있어요'));
+    p.appendChild(document.createTextNode('적어 주신 내용은 그대로 있어요. 아래 중 편한 방법으로 바로 보내 주세요.'));
+    slowBox.appendChild(p);
+    var act = el('div', 'qf-slow-act');
+    mailA = el('a', 'qf-slow-mail', '메일로 보내기 (내용 자동 입력)');
+    var kakaoA = el('a', 'kakao', '카톡으로 보내기 (내용 복사)');
+    kakaoA.href = KAKAO; kakaoA.target = '_blank'; kakaoA.rel = 'noopener';
+    var telA = el('a', '', '전화 ' + TEL_SHOW);
+    telA.href = 'tel:' + TEL;
+    act.appendChild(mailA); act.appendChild(kakaoA); act.appendChild(telA);
+    slowBox.appendChild(act);
+    copied = el('p', 'qf-copied', '적어 주신 내용을 복사했어요. 카톡 창에 붙여 넣어 주세요.');
+    copied.hidden = true;
+    slowBox.appendChild(copied);
+    kakaoA.addEventListener('click', function () {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(summary()).then(function () { copied.hidden = false; }, function () { /* 복사 실패 — 카톡만 연다 */ });
+        }
+      } catch (err) { /* 복사 불가 브라우저 — 카톡만 연다 */ }
+    });
+    var nav = f.querySelector('.qf-nav');
+    if (nav && nav.parentNode) nav.parentNode.insertBefore(slowBox, nav.nextSibling); else f.appendChild(slowBox);
+  }
+  function showSlow() {
+    if (!slowBox) buildSlow();
+    mailA.href = 'mailto:' + INBOX + '?subject=' + encodeURIComponent('[루아미] 홈페이지 렌탈 문의 (메일)') +
+      '&body=' + encodeURIComponent(summary() + '\n\n(홈페이지 문의 보내기가 늦어져 메일로 보냅니다)');
+    copied.hidden = true;
+    slowBox.hidden = false;
+  }
   /* 입력 중에는 모바일 하단 바를 내려 입력칸·키보드 위를 가리지 않는다(A11Y-02) */
   var root = document.documentElement, hideT = null;
   f.addEventListener('focusin', function (e) {
